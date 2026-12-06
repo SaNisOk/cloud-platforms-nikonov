@@ -1,0 +1,126 @@
+Практична робота 5, MongoDB Atlas
+Ніконов О.Д., КН-23-1, варіант 7
+Кластер CloudLab5 (M0 Free), база cloud_lab, колекція projects
+Документи для вставки - файл документи.json (8 шт.)
+
+--- Фільтри (Data Explorer -> Filter) ---
+
+1) активні проєкти
+{ "status": "active" }
+
+2) пріоритет 2 і вище
+{ "priority": { "$gte": 2 } }
+
+3) вкладене поле
+{ "resources.requests": { "$gt": 1000 } }
+
+4) елемент масиву
+{ "tags": "database" }
+
+5) комбінований
+{
+  "$and": [
+    { "status": "active" },
+    { "priority": { "$gte": 2 } }
+  ]
+}
+
+Sort:
+{ "students": -1 }
+
+Projection:
+{ "title": 1, "platform": 1, "students": 1, "_id": 0 }
+
+--- Create / Update / Delete ---
+
+Новий документ:
+{
+  "title": "Backup Monitor",
+  "platform": "MongoDB Atlas",
+  "serviceType": "monitoring",
+  "status": "draft",
+  "students": 2,
+  "priority": 2,
+  "public": false,
+  "tags": ["backup", "monitoring"],
+  "resources": {"requests": 300, "runtimeMinutes": 0},
+  "owner": "team-5"
+}
+Потім редагую: status "draft" -> "active", priority 2 -> 3
+Перевірка: { "title": "Backup Monitor" }
+
+Тимчасовий:
+{
+  "title": "TEMP DELETE ME",
+  "platform": "Test",
+  "status": "draft",
+  "students": 0,
+  "priority": 1
+}
+Видаляю через Data Explorer, перевірка: { "title": "TEMP DELETE ME" } -> порожньо
+
+--- Aggregation ---
+$match: { "status": "active" }
+$group:
+{
+  "_id": "$platform",
+  "projectsCount": { "$sum": 1 },
+  "totalStudents": { "$sum": "$students" },
+  "avgPriority": { "$avg": "$priority" }
+}
+$sort: { "projectsCount": -1 }
+
+--- Індекс ---
+Indexes -> Create Index: { "status": 1 }  (назва status_1)
+
+
+=== Індивідуальне, варіант 7 ===
+Документу "Serverless API" дописую поле (Edit -> Add field):
+"deadline": "2026-12-20"
+Пошук:
+{ "deadline": "2026-12-20" }
+Має знайтися тільки Serverless API, бо в інших документах цього поля немає.
+
+
+=== Захист, варіант 1 ===
+
+Завд.1 - два документи (Insert Document):
+[
+  {
+    "title": "API Gateway Monitor",
+    "platform": "Cloudflare Workers",
+    "serviceType": "monitoring",
+    "status": "active",
+    "students": 5,
+    "priority": 3,
+    "public": false,
+    "tags": ["api", "monitoring", "serverless"],
+    "resources": { "requests": 3200, "runtimeMinutes": 140 }
+  },
+  {
+    "title": "Course Landing",
+    "platform": "GitHub Pages",
+    "serviceType": "hosting",
+    "status": "draft",
+    "students": 2,
+    "priority": 1,
+    "public": true,
+    "tags": ["html", "static"],
+    "resources": { "requests": 350, "runtimeMinutes": 0 }
+  }
+]
+
+Завд.2 - Filter:
+{ "$and": [ { "status": "active" }, { "priority": { "$gte": 2 } }, { "resources.requests": { "$gt": 1000 } } ] }
+
+Завд.3 - той самий Filter +
+Sort:    { "resources.requests": -1 }
+Project: { "title": 1, "platform": 1, "priority": 1, "resources.requests": 1, "_id": 0 }
+
+Завд.4 - API Gateway Monitor: priority 3 -> 2, resources.requests 3200 -> 2500
+Перевірка: { "title": "API Gateway Monitor" }
+
+Завд.5 - Aggregations:
+$match: { "status": "active" }
+$group: { "_id": "$platform", "projectsCount": { "$sum": 1 }, "totalRequests": { "$sum": "$resources.requests" } }
+$sort:  { "totalRequests": -1 }
